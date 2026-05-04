@@ -1,0 +1,2 @@
+echo "database.db" >> .gitignore
+echo "__pycache__/" >> .gitignore

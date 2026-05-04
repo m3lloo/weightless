@@ -1,0 +1,82 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Weightless | Release</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;600&family=Roboto+Mono:wght@300&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+    <div id="panic-screen">
+        <div class="panic-content">
+            <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google">
+            <div class="fake-search">Mindful coding practices...</div>
+        </div>
+    </div>
+
+    <main class="app-container">
+        <header class="global-counter">Global Words Released: <span id="burn-count">0</span></header>
+
+        <section id="step-1" class="step active">
+            <h1>How is your heart?</h1>
+            <div class="mood-grid">
+                <button onclick="setMood('before', 'Heavy')"><span>Heavy</span> <i data-lucide="anchor"></i></button>
+                <button onclick="setMood('before', 'Sharp')"><span>Sharp</span> <i data-lucide="zap"></i></button>
+                <button onclick="setMood('before', 'Noisy')"><span>Noisy</span> <i data-lucide="waves"></i></button>
+                <button onclick="setMood('before', 'Empty')"><span>Empty</span> <i data-lucide="circle-dashed"></i></button>
+            </div>
+        </section>
+
+        <section id="step-2" class="step">
+            <div class="toolbar">
+                <button onclick="getPrompt()" class="tool-btn"><i data-lucide="sparkles"></i> <span>Get Prompt</span></button>
+                <div class="flow-box">
+                    <span class="label">Flow Mode</span>
+                    <label class="switch"><input type="checkbox" id="flow-mode"><span class="slider"></span></label>
+                </div>
+            </div>
+
+            <div id="prompt-container">
+                <p id="prompt-display">The silence is waiting for your words...</p>
+            </div>
+
+            <textarea id="journal-input" placeholder="Type here. Press ESC to hide instantly."></textarea>
+
+            <div class="release-actions">
+                <button onclick="release('fire')" class="rel-btn"><i data-lucide="flame"></i> Burn it</button>
+                <button onclick="release('shred')" class="rel-btn"><i data-lucide="scissors"></i> Shred it</button>
+            </div>
+        </section>
+
+        <section id="step-3" class="step">
+            <h1>It is gone. Now?</h1>
+            <div class="mood-grid">
+                <button onclick="setMood('after', 'Lighter')">Lighter <i data-lucide="wind"></i></button>
+                <button onclick="setMood('after', 'Quieter')">Quieter <i data-lucide="volume-x"></i></button>
+                <button onclick="setMood('after', 'Stronger')">Stronger <i data-lucide="shield-check"></i></button>
+                <button onclick="setMood('after', 'Tired')">Tired <i data-lucide="moon"></i></button>
+            </div>
+        </section>
+
+        <section id="step-4" class="step">
+            <h1>Session Complete</h1>
+            <div class="summary-card">
+                <p id="weight-display"></p>
+                <div class="personal-badge">My Lifetime Word Count: <span id="local-count">0</span></div>
+            </div>
+            <div class="history-container">
+                <h3>Journey Tracker</h3>
+                <div id="calendar-dots"></div>
+                <button class="clear-btn" onclick="clearHistory()">Reset Journey Data</button>
+            </div>
+            <button class="reset-link" onclick="location.reload()">Return to Center</button>
+        </section>
+    </main>
+
+    <footer class="footer"><a href="https://findahelpline.com/" target="_blank">Need support? Find a helpline</a></footer>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
