@@ -1,2 +1,26 @@
-echo "database.db" >> .gitignore
-echo "__pycache__/" >> .gitignore
+# Database
+database.db
+instance/
+
+# Environment variables - NEVER commit this
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

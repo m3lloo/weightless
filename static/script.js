@@ -1,9 +1,5 @@
 ﻿/* ═══════════════════════════════════════════════════
    WEIGHTLESS — script.js
-   Features: breath pacer, particle fire/shred,
-   Web Audio soundscape + release sounds,
-   Claude reframe, echoes wall, gratitude mode,
-   streak milestones
 ═══════════════════════════════════════════════════ */
 
 // ─── State ────────────────────────────────────────
@@ -40,8 +36,11 @@ let currentSoundscape = 'none';
 let audioCtx = null;
 let soundscapeNode = null;
 let soundscapeGain = null;
-let breathInterval = null;
 let breathAnimFrame = null;
+
+// Track which gratitude items have been confirmed (not just typed)
+const gratValues = ['', '', ''];
+const gratConfirmed = [false, false, false];
 
 const textarea = document.getElementById('journal-input');
 const flowCheckbox = document.getElementById('flow-mode');
@@ -54,7 +53,7 @@ window.onload = () => {
     checkMilestone(false);
 };
 
-// ─── Audio context (lazy init on first interaction) ───
+// ─── Audio context ─────────────────────────────────
 function getAudioCtx() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     return audioCtx;
@@ -64,9 +63,7 @@ function getAudioCtx() {
 function toggleSound() {
     soundEnabled = !soundEnabled;
     const btn = document.getElementById('sound-toggle');
-    btn.innerHTML = soundEnabled
-        ? '<i data-lucide="volume-2"></i>'
-        : '<i data-lucide="volume-x"></i>';
+    btn.innerHTML = soundEnabled ? '<i data-lucide="volume-2"></i>' : '<i data-lucide="volume-x"></i>';
     lucide.createIcons();
     btn.classList.toggle('muted', !soundEnabled);
     if (!soundEnabled) stopSoundscape();
@@ -96,12 +93,7 @@ function startBreath() {
         { name: 'Exhale', sub: 'Release everything', dur: 6000, ring: 'exhale', color: '#2d6b1e' },
         { name: 'Rest', sub: 'A moment of stillness', dur: 2000, ring: '', color: '#1d4a12' }
     ];
-    let phaseIdx = 0;
-    let cycleCount = 0;
-    let startTime = null;
-    let running = true;
-    let totalDone = 0;
-    const totalCycles = 3;
+    let phaseIdx = 0, cycleCount = 0, startTime = null, running = true;
 
     function runPhase() {
         if (!running) return;
@@ -111,32 +103,24 @@ function startBreath() {
         sub.innerText = phase.sub;
         arc.style.stroke = phase.color;
         startTime = performance.now();
-
         function tick(now) {
             if (!running) return;
-            const elapsed = now - startTime;
-            const progress = Math.min(elapsed / phase.dur, 1);
-            const offset = circumference * (1 - progress);
-            arc.style.strokeDashoffset = offset;
-
+            const progress = Math.min((now - startTime) / phase.dur, 1);
+            arc.style.strokeDashoffset = circumference * (1 - progress);
             if (progress < 1) {
                 breathAnimFrame = requestAnimationFrame(tick);
             } else {
                 phaseIdx = (phaseIdx + 1) % phases.length;
-                if (phaseIdx === 0) {
-                    cycleCount++;
-                    if (cycleCount >= totalCycles) {
-                        running = false;
-                        setTimeout(skipBreath, 600);
-                        return;
-                    }
+                if (phaseIdx === 0 && ++cycleCount >= 3) {
+                    running = false;
+                    setTimeout(skipBreath, 600);
+                    return;
                 }
                 breathAnimFrame = requestAnimationFrame(() => setTimeout(runPhase, 100));
             }
         }
         requestAnimationFrame(tick);
     }
-
     runPhase();
     window._stopBreath = () => { running = false; cancelAnimationFrame(breathAnimFrame); };
 }
@@ -159,7 +143,8 @@ function getPrompt() {
 // ─── Toast ────────────────────────────────────────
 function showToast(msg) {
     const t = document.getElementById('toast');
-    t.innerText = msg; t.classList.add('show');
+    t.innerText = msg;
+    t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 3000);
 }
 
@@ -203,50 +188,48 @@ function startSoundscapeForMood(mood) {
     const sc = moodSoundMap[mood] || 'none';
     if (sc !== 'none') {
         setSoundscape(sc);
-        // update UI
         document.querySelectorAll('.sc-btn').forEach(b => {
             b.classList.toggle('active', b.dataset.sc === sc);
         });
     }
 }
 
-// ─── Soundscape engine (Web Audio API) ───────────
+// ─── Soundscape engine ────────────────────────────
 function setSoundscape(type) {
     currentSoundscape = type;
     document.querySelectorAll('.sc-btn').forEach(b => b.classList.toggle('active', b.dataset.sc === type));
     stopSoundscape();
     if (type === 'none' || !soundEnabled) return;
+
     const ctx = getAudioCtx();
     soundscapeGain = ctx.createGain();
     soundscapeGain.gain.setValueAtTime(0, ctx.currentTime);
-    soundscapeGain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 2);
+    soundscapeGain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 2);
     soundscapeGain.connect(ctx.destination);
 
     if (type === 'rain') {
-        const bufferSize = ctx.sampleRate * 2;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer; source.loop = true;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass'; filter.frequency.value = 1200; filter.Q.value = 0.4;
-        source.connect(filter); filter.connect(soundscapeGain);
-        source.start();
-        soundscapeNode = source;
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = 1200; f.Q.value = 0.4;
+        src.connect(f); f.connect(soundscapeGain);
+        src.start();
+        soundscapeNode = src;
 
     } else if (type === 'fire') {
-        const bufferSize = ctx.sampleRate * 2;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer; source.loop = true;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass'; filter.frequency.value = 600;
-        source.connect(filter); filter.connect(soundscapeGain);
-        source.start();
-        soundscapeNode = source;
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass'; f.frequency.value = 600;
+        src.connect(f); f.connect(soundscapeGain);
+        src.start();
+        soundscapeNode = src;
 
     } else if (type === 'drone') {
         const osc1 = ctx.createOscillator();
@@ -261,50 +244,42 @@ function setSoundscape(type) {
 }
 
 function stopSoundscape() {
-    if (soundscapeNode) {
-        try { soundscapeNode.stop(); } catch (e) { }
-        soundscapeNode = null;
-    }
-    if (soundscapeGain) {
-        try { soundscapeGain.disconnect(); } catch (e) { }
-        soundscapeGain = null;
-    }
+    if (soundscapeNode) { try { soundscapeNode.stop(); } catch (e) { } soundscapeNode = null; }
+    if (soundscapeGain) { try { soundscapeGain.disconnect(); } catch (e) { } soundscapeGain = null; }
 }
 
-// ─── Release sounds (one-shot) ────────────────────
+// ─── Release sounds ────────────────────────────────
 function playReleaseSound(type) {
     if (!soundEnabled) return;
     const ctx = getAudioCtx();
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
     gain.connect(ctx.destination);
 
     if (type === 'fire') {
-        // crackle: short bursts of filtered noise
         for (let i = 0; i < 8; i++) {
-            const bufSize = ctx.sampleRate * 0.08;
-            const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-            const d = buf.getChannelData(0);
-            for (let j = 0; j < bufSize; j++) d[j] = Math.random() * 2 - 1;
-            const src = ctx.createBufferSource(); src.buffer = buf;
+            const sz = ctx.sampleRate * 0.08;
+            const b = ctx.createBuffer(1, sz, ctx.sampleRate);
+            const d = b.getChannelData(0);
+            for (let j = 0; j < sz; j++) d[j] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource(); src.buffer = b;
             const f = ctx.createBiquadFilter(); f.type = 'bandpass';
             f.frequency.value = 800 + Math.random() * 1200;
-            const g = ctx.createGain(); g.gain.value = 0.15 + Math.random() * 0.2;
+            const g = ctx.createGain(); g.gain.value = 0.06 + Math.random() * 0.08;
             src.connect(f); f.connect(g); g.connect(ctx.destination);
             src.start(ctx.currentTime + i * 0.09);
         }
     } else if (type === 'shred') {
-        // paper tear: downward noise sweep
-        const bufSize = ctx.sampleRate * 0.6;
-        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let j = 0; j < bufSize; j++) d[j] = Math.random() * 2 - 1;
-        const src = ctx.createBufferSource(); src.buffer = buf;
+        const sz = ctx.sampleRate * 0.6;
+        const b = ctx.createBuffer(1, sz, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let j = 0; j < sz; j++) d[j] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource(); src.buffer = b;
         const f = ctx.createBiquadFilter(); f.type = 'highpass';
         f.frequency.setValueAtTime(3000, ctx.currentTime);
         f.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.5);
-        src.connect(f); f.connect(gain); gain.connect(ctx.destination);
+        src.connect(f); f.connect(gain);
         src.start();
     }
 }
@@ -323,23 +298,18 @@ flowCheckbox.addEventListener('change', () => {
     if (!flowCheckbox.checked) { textarea.style.filter = 'none'; clearTimeout(flowTimer); }
 });
 
-// ─── Particle canvas fire/shred ───────────────────
+// ─── Particle canvas ──────────────────────────────
 const canvas = document.getElementById('particle-canvas');
 const pctx = canvas.getContext('2d');
-let particles = [];
-let animating = false;
+let particles = [], animating = false;
 
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
 class Particle {
     constructor(x, y, type) {
-        this.x = x; this.y = y; this.type = type;
-        this.life = 1;
+        this.x = x; this.y = y; this.type = type; this.life = 1;
         if (type === 'fire') {
             this.vx = (Math.random() - 0.5) * 3;
             this.vy = -(Math.random() * 4 + 2);
@@ -359,34 +329,29 @@ class Particle {
         if (this.type === 'fire') { this.vy -= 0.08; this.vx *= 0.98; }
         else { this.vy += 0.15; this.rot += this.rotV; }
     }
-    draw(ctx) {
-        ctx.save(); ctx.globalAlpha = Math.max(0, this.life);
+    draw(c) {
+        c.save(); c.globalAlpha = Math.max(0, this.life);
         if (this.type === 'fire') {
-            const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
-            grad.addColorStop(0, `hsla(${this.hue + 40}, 100%, 90%, 1)`);
-            grad.addColorStop(0.4, `hsla(${this.hue + 20}, 100%, 60%, 0.8)`);
-            grad.addColorStop(1, `hsla(${this.hue}, 100%, 30%, 0)`);
-            ctx.fillStyle = grad;
-            ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            ctx.fill();
+            const g = c.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
+            g.addColorStop(0, `hsla(${this.hue + 40},100%,90%,1)`);
+            g.addColorStop(0.4, `hsla(${this.hue + 20},100%,60%,0.8)`);
+            g.addColorStop(1, `hsla(${this.hue},100%,30%,0)`);
+            c.fillStyle = g;
+            c.beginPath(); c.arc(this.x, this.y, this.size, 0, Math.PI * 2); c.fill();
         } else {
-            ctx.translate(this.x, this.y); ctx.rotate(this.rot);
-            ctx.fillStyle = `rgba(200, 200, 200, ${this.life})`;
-            ctx.fillRect(-this.size * 2, -this.size / 2, this.size * 4, this.size);
+            c.translate(this.x, this.y); c.rotate(this.rot);
+            c.fillStyle = `rgba(200,200,200,${this.life})`;
+            c.fillRect(-this.size * 2, -this.size / 2, this.size * 4, this.size);
         }
-        ctx.restore();
+        c.restore();
     }
 }
 
 function spawnParticles(type) {
     const ta = textarea.getBoundingClientRect();
-    const cx = ta.left + ta.width / 2;
-    const cy = ta.top + ta.height / 2;
     const count = type === 'fire' ? 180 : 120;
     for (let i = 0; i < count; i++) {
-        const x = ta.left + Math.random() * ta.width;
-        const y = ta.top + Math.random() * ta.height;
-        particles.push(new Particle(x, y, type));
+        particles.push(new Particle(ta.left + Math.random() * ta.width, ta.top + Math.random() * ta.height, type));
     }
     canvas.classList.add('active');
     if (!animating) animateParticles();
@@ -422,17 +387,16 @@ function release(type) {
     })
         .then(r => r.json())
         .then(d => {
-            document.getElementById('burn-count').innerText = d.total.toLocaleString();
+            if (d.total !== undefined) document.getElementById('burn-count').innerText = d.total.toLocaleString();
             saveLocal();
         })
-        .catch(() => saveLocal());
+        .catch(err => { console.error('[burn] fetch error:', err); saveLocal(); });
 
     setTimeout(() => {
         textarea.value = '';
         textarea.classList.remove(`${type}-anim`);
         textarea.style.filter = 'none';
         clearTimeout(flowTimer);
-        // Go to reframe step
         transition('step-2', 'step-reframe');
         fetchReframe(val, session.before);
     }, 1400);
@@ -447,7 +411,7 @@ function saveLocal() {
     checkMilestone(true);
 }
 
-// ─── Claude reframe ───────────────────────────────
+// ─── Claude reframe ────────────────────────────────
 function fetchReframe(content, mood) {
     const loadingEl = document.getElementById('reframe-loading');
     const textEl = document.getElementById('reframe-text');
@@ -463,16 +427,16 @@ function fetchReframe(content, mood) {
         .then(d => {
             loadingEl.style.display = 'none';
             textEl.style.display = 'block';
-            textEl.innerText = d.reframe || 'You showed up today. That\'s enough.';
+            textEl.innerText = d.reframe || "You showed up today. That's enough.";
         })
         .catch(() => {
             loadingEl.style.display = 'none';
             textEl.style.display = 'block';
-            textEl.innerText = 'You showed up today. That\'s enough.';
+            textEl.innerText = "You showed up today. That's enough.";
         });
 }
 
-// ─── Mood after ───────────────────────────────────
+// ─── Summary ──────────────────────────────────────
 function displaySummary() {
     const wordLabel = session.words === 1 ? 'word' : 'words';
     const weight = (session.words * 0.5).toFixed(1);
@@ -482,7 +446,7 @@ function displaySummary() {
     renderHistory();
 }
 
-// ─── History / dots ───────────────────────────────
+// ─── History ──────────────────────────────────────
 function renderHistory() {
     const container = document.getElementById('calendar-dots');
     if (!container) return;
@@ -505,23 +469,21 @@ function clearHistory() {
     }
 }
 
-// ─── Streak milestones ────────────────────────────
+// ─── Milestones ────────────────────────────────────
 const milestones = [
     { sessions: 1, msg: 'Your first release. Something began today.' },
     { sessions: 3, msg: 'Three sessions. You keep coming back.' },
     { sessions: 7, msg: 'Seven sessions. A week of showing up.' },
     { sessions: 14, msg: 'Fourteen sessions. This is a practice now.' },
-    {
-        sessions: 21, msg: 'Twenty-one sessions. You\'ve built something real.'
-    },
+    { sessions: 21, msg: "Twenty-one sessions. You've built something real." },
     { sessions: 30, msg: 'Thirty sessions. You are the proof it works.' },
 ];
 
 function checkMilestone(announce) {
     const history = JSON.parse(localStorage.getItem('weightless_history') || '[]');
     const count = history.length;
-    const reached = localStorage.getItem('milestone_reached') || '0';
-    const milestone = milestones.find(m => m.sessions === count && count > parseInt(reached));
+    const reached = parseInt(localStorage.getItem('milestone_reached') || '0');
+    const milestone = milestones.find(m => m.sessions === count && count > reached);
     if (milestone && announce) {
         localStorage.setItem('milestone_reached', count);
         showMilestoneBanner(milestone.msg);
@@ -536,25 +498,62 @@ function showMilestoneBanner(msg) {
 }
 
 // ─── Gratitude mode ───────────────────────────────
-const gratValues = ['', '', ''];
+// Uses a confirm-on-Enter only approach — no blur listener
+// to avoid double-firing when inputs get disabled.
 
 function initGratitude() {
+    // Reset state
+    for (let i = 0; i < 3; i++) {
+        gratValues[i] = '';
+        gratConfirmed[i] = false;
+    }
+
+    // Reset UI
+    for (let i = 0; i < 3; i++) {
+        const row = document.getElementById(`grat-row-${i}`);
+        const input = document.getElementById(`grat-${i}`);
+        row.classList.remove('done');
+        row.classList.toggle('locked', i > 0);
+        input.value = '';
+        input.disabled = (i > 0);
+    }
+
+    document.getElementById('grat-complete').style.display = 'none';
+
+    // Attach keydown listeners
     for (let i = 0; i < 3; i++) {
         const input = document.getElementById(`grat-${i}`);
-        input.value = '';
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') handleGratInput(i);
-        });
-        input.addEventListener('blur', () => handleGratInput(i));
+        // Clone to remove any previous listeners
+        const fresh = input.cloneNode(true);
+        input.parentNode.replaceChild(fresh, input);
     }
+
+    for (let i = 0; i < 3; i++) {
+        document.getElementById(`grat-${i}`).addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmGratItem(i);
+            }
+        });
+    }
+
     document.getElementById('grat-0').focus();
 }
 
-function handleGratInput(idx) {
+function confirmGratItem(idx) {
+    if (gratConfirmed[idx]) return; // already confirmed, ignore
+
     const input = document.getElementById(`grat-${idx}`);
     const val = input.value.trim();
-    if (!val) return;
+    if (!val) {
+        input.style.borderColor = 'var(--fire)';
+        setTimeout(() => input.style.borderColor = '', 800);
+        return;
+    }
+
     gratValues[idx] = val;
+    gratConfirmed[idx] = true;
+
     const row = document.getElementById(`grat-row-${idx}`);
     row.classList.add('done');
     input.disabled = true;
@@ -564,33 +563,61 @@ function handleGratInput(idx) {
         const nextInput = document.getElementById(`grat-${idx + 1}`);
         nextRow.classList.remove('locked');
         nextInput.disabled = false;
-        setTimeout(() => nextInput.focus(), 100);
+        setTimeout(() => nextInput.focus(), 80);
     }
 
     if (idx === 2) {
+        // All three confirmed — show the hold button
         setTimeout(() => {
             document.getElementById('grat-complete').style.display = 'block';
-        }, 400);
+        }, 300);
     }
 }
 
 function completeGratitude() {
+    // Guard: make sure all three are actually confirmed
+    if (!gratConfirmed[0] || !gratConfirmed[1] || !gratConfirmed[2]) {
+        showToast('Please fill in all three items first.');
+        return;
+    }
+
     const btn = document.getElementById('grat-hold-btn');
     btn.disabled = true;
 
-    // Play gentle sound
+    // Gentle sound
     if (soundEnabled) {
         const ctx = getAudioCtx();
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = 'sine'; osc.frequency.value = 528;
         g.gain.setValueAtTime(0, ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.3);
+        g.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.3);
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2);
         osc.connect(g); g.connect(ctx.destination);
         osc.start(); osc.stop(ctx.currentTime + 2);
     }
 
+    // Save to database
+    fetch('/api/gratitude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            item_1: gratValues[0],
+            item_2: gratValues[1],
+            item_3: gratValues[2]
+        })
+    })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                console.log('[gratitude] Saved to DB, id=' + d.id);
+            } else {
+                console.warn('[gratitude] Server error:', d.error);
+            }
+        })
+        .catch(err => console.warn('[gratitude] Network error:', err));
+
+    // Show summary
     transition('step-gratitude', 'step-gratitude-done');
 
     const summary = document.getElementById('grat-summary');
@@ -601,7 +628,7 @@ function completeGratitude() {
         </div>
     `).join('');
 
-    // Save to history
+    // Local history
     let history = JSON.parse(localStorage.getItem('weightless_history') || '[]');
     history.push({ time: Date.now(), words: 3, type: 'gratitude' });
     localStorage.setItem('weightless_history', JSON.stringify(history));
@@ -611,8 +638,7 @@ function completeGratitude() {
 
 // ─── Echoes wall ──────────────────────────────────
 function openEchoes() {
-    const overlay = document.getElementById('echoes-overlay');
-    overlay.classList.add('open');
+    document.getElementById('echoes-overlay').classList.add('open');
     loadEchoes();
 }
 
@@ -663,7 +689,6 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
-// Close echoes on backdrop click
 document.getElementById('echoes-overlay').addEventListener('click', (e) => {
     if (e.target === document.getElementById('echoes-overlay')) closeEchoes();
 });
