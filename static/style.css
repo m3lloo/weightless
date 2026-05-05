@@ -42,7 +42,6 @@ body {
     padding: 32px 20px 100px;
 }
 
-/* ─── Particle canvas ────────────────────────────── */
 #particle-canvas {
     position: fixed;
     top: 0;
@@ -59,7 +58,6 @@ body {
     opacity: 1;
 }
 
-/* ─── Layout ─────────────────────────────────────── */
 .app-container {
     width: 100%;
     max-width: 520px;
@@ -72,7 +70,6 @@ body {
     }
 }
 
-/* ─── Global header ──────────────────────────────── */
 .global-header {
     display: flex;
     align-items: center;
@@ -136,7 +133,6 @@ body {
     color: var(--text-muted);
 }
 
-/* ─── Step headings ──────────────────────────────── */
 .step-eyebrow {
     font-size: 0.58rem;
     letter-spacing: 3px;
@@ -166,7 +162,6 @@ h1 {
     }
 }
 
-/* ─── Mode select (step-0) ───────────────────────── */
 .mode-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -230,7 +225,6 @@ h1 {
     line-height: 1.4;
 }
 
-/* ─── Breath pacer ───────────────────────────────── */
 .breath-container {
     display: flex;
     flex-direction: column;
@@ -327,7 +321,6 @@ h1 {
     color: var(--text-dim);
 }
 
-/* ─── Mood grid ──────────────────────────────────── */
 .mood-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -384,7 +377,6 @@ h1 {
     transform: scale(0.98);
 }
 
-/* ─── Toolbar ────────────────────────────────────── */
 .toolbar {
     display: flex;
     gap: 12px;
@@ -435,7 +427,6 @@ h1 {
     letter-spacing: 1.5px;
 }
 
-/* ─── Prompt ─────────────────────────────────────── */
 #prompt-container {
     display: flex;
     justify-content: center;
@@ -456,7 +447,6 @@ h1 {
     transition: opacity 0.35s;
 }
 
-/* ─── Textarea ───────────────────────────────────── */
 #journal-input {
     width: 100%;
     height: 300px;
@@ -487,7 +477,6 @@ h1 {
     background: #0f0f0f;
 }
 
-/* ─── Soundscape bar ─────────────────────────────── */
 .soundscape-bar {
     display: flex;
     align-items: center;
@@ -533,7 +522,6 @@ h1 {
     color: var(--text-bright);
 }
 
-/* ─── Release buttons ────────────────────────────── */
 .release-actions {
     display: flex;
     gap: 12px;
@@ -580,7 +568,6 @@ h1 {
     transform: scale(0.98);
 }
 
-/* ─── Reframe card ───────────────────────────────── */
 .reframe-card {
     background: var(--paper);
     border: 1px solid var(--border);
@@ -689,7 +676,6 @@ h1 {
     color: var(--text-bright);
 }
 
-/* ─── Summary ────────────────────────────────────── */
 .summary-card {
     background: var(--paper);
     border: 1px solid var(--border);
@@ -738,7 +724,6 @@ h1 {
     letter-spacing: 1px;
 }
 
-/* ─── History ────────────────────────────────────── */
 .history-container {
     background: var(--paper);
     border: 1px solid var(--border);
@@ -812,7 +797,6 @@ h1 {
     }
 }
 
-/* ─── Gratitude ──────────────────────────────────── */
 .gratitude-inputs {
     display: flex;
     flex-direction: column;
@@ -947,7 +931,6 @@ h1 {
     font-family: 'DM Mono', monospace;
 }
 
-/* ─── Milestone banner ───────────────────────────── */
 .milestone-banner {
     position: fixed;
     top: 0;
@@ -970,7 +953,6 @@ h1 {
     transform: translateY(0);
 }
 
-/* ─── Echoes overlay ─────────────────────────────── */
 .echoes-overlay {
     position: fixed;
     top: 0;
@@ -1093,7 +1075,6 @@ h1 {
     text-align: center;
 }
 
-/* ─── Misc buttons ───────────────────────────────── */
 .clear-btn {
     background: transparent;
     border: none;
@@ -1141,7 +1122,6 @@ h1 {
     color: var(--text-bright);
 }
 
-/* ─── Toggle ─────────────────────────────────────── */
 .switch {
     position: relative;
     width: 42px;
@@ -1191,7 +1171,6 @@ input:checked+.slider:before {
     background: var(--sage);
 }
 
-/* ─── Panic ──────────────────────────────────────── */
 #panic-screen {
     position: fixed;
     top: 0;
@@ -1226,7 +1205,6 @@ input:checked+.slider:before {
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
 }
 
-/* ─── Toast ──────────────────────────────────────── */
 .toast {
     position: fixed;
     top: 24px;
@@ -1250,7 +1228,6 @@ input:checked+.slider:before {
     transform: translateX(-50%) translateY(0);
 }
 
-/* ─── Steps ──────────────────────────────────────── */
 .step {
     display: none;
 }
@@ -1272,7 +1249,6 @@ input:checked+.slider:before {
     }
 }
 
-/* ─── Release animations ─────────────────────────── */
 .fire-anim {
     transform: translateY(-50px) !important;
     filter: blur(22px) !important;
@@ -1287,7 +1263,6 @@ input:checked+.slider:before {
     transition: all 1.1s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-/* ─── Footer ─────────────────────────────────────── */
 .footer {
     position: fixed;
     bottom: 20px;

@@ -13,7 +13,6 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "weightless_dev_key_123")
 
-# ─── Database ─────────────────────────────────────
 env_db = os.environ.get("DATABASE_URL")
 if env_db and env_db.startswith("postgres://"):
     env_db = env_db.replace("postgres://", "postgresql://", 1)
@@ -27,8 +26,6 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
 
 db = SQLAlchemy(app)
 
-
-# ─── Models ───────────────────────────────────────
 
 class GlobalStat(db.Model):
     __tablename__ = 'global_stat'
@@ -56,7 +53,6 @@ class GratitudeEntry(db.Model):
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
 
 
-# ─── Init DB ──────────────────────────────────────
 with app.app_context():
     db.create_all()
     if not GlobalStat.query.first():
@@ -64,7 +60,6 @@ with app.app_context():
         db.session.commit()
     print("[startup] DB initialized successfully")
 
-# ─── Anthropic client ─────────────────────────────
 _api_key = os.environ.get("ANTHROPIC_API_KEY")
 if not _api_key:
     print("[WARNING] ANTHROPIC_API_KEY not set — AI features will use fallback text")
@@ -72,9 +67,6 @@ if not _api_key:
 anthropic_client = anthropic.Anthropic(api_key=_api_key) if _api_key else None
 
 
-# ─── Fallbacks ────────────────────────────────────
-
-# General reframe fallbacks — shown randomly when Claude is unavailable
 REFRAME_FALLBACKS = [
     "You showed up today. That's enough.",
     "The weight you carried here was real. So is the courage it took to set it down.",
@@ -96,7 +88,6 @@ REFRAME_FALLBACKS = [
     "You didn't look away today. That takes more strength than most people know.",
 ]
 
-# Mood-specific reframes — more personal when we know how they were feeling
 MOOD_REFRAME_FALLBACKS = {
     "Heavy": [
         "The heaviest things are the ones we stop naming. You named yours today.",
@@ -124,8 +115,6 @@ MOOD_REFRAME_FALLBACKS = {
     ],
 }
 
-# Echo fallbacks — used when Claude can't generate a fragment
-# Written to feel like they could be real journal distillations
 ECHO_FALLBACKS = [
     "something heavy left the body today",
     "the words finally found somewhere to go",
@@ -153,7 +142,6 @@ ECHO_FALLBACKS = [
 def get_reframe_fallback(mood=None):
     """Return a mood-aware fallback if possible, else a random general one."""
     if mood and mood in MOOD_REFRAME_FALLBACKS:
-        # 65% chance mood-specific, 35% general — avoids feeling too mechanical
         if random.random() < 0.65:
             return random.choice(MOOD_REFRAME_FALLBACKS[mood])
     return random.choice(REFRAME_FALLBACKS)
@@ -163,16 +151,12 @@ def get_echo_fallback():
     return random.choice(ECHO_FALLBACKS)
 
 
-# ─── Helper: get current global total (always fresh) ──────────────────
-
 def _get_fresh_total():
     result = db.session.execute(
         text("SELECT total_words_released FROM global_stat WHERE id = 1")
     ).fetchone()
     return result[0] if result else 0
 
-
-# ─── Helper: generate echo fragment (runs in background thread) ───
 
 def _generate_echo_fragment(entry_id, content, mood):
     if not anthropic_client:
@@ -237,8 +221,6 @@ def _generate_echo_fragment(entry_id, content, mood):
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
 
-
-# ─── Routes ───────────────────────────────────────
 
 @app.route('/')
 def index():
@@ -410,7 +392,6 @@ def get_stats():
         return jsonify(error="Database error"), 500
 
 
-# ─── Debug route (remove before production) ───────
 @app.route('/api/debug')
 def debug_entries():
     journal = [

@@ -1,9 +1,4 @@
-﻿/* ═══════════════════════════════════════════════════
-   WEIGHTLESS — script.js
-═══════════════════════════════════════════════════ */
-
-// ─── State ────────────────────────────────────────
-const masterPrompts = [
+﻿const masterPrompts = [
     "What is one thing you are holding onto that isn't yours to carry?",
     "If your tension had a shape and color, what would it look like?",
     "Write a letter to a version of you that didn't know better yet.",
@@ -38,14 +33,12 @@ let soundscapeNode = null;
 let soundscapeGain = null;
 let breathAnimFrame = null;
 
-// Track which gratitude items have been confirmed (not just typed)
 const gratValues = ['', '', ''];
 const gratConfirmed = [false, false, false];
 
 const textarea = document.getElementById('journal-input');
 const flowCheckbox = document.getElementById('flow-mode');
 
-// ─── Init ─────────────────────────────────────────
 window.onload = () => {
     updateCounters();
     renderHistory();
@@ -53,13 +46,11 @@ window.onload = () => {
     checkMilestone(false);
 };
 
-// ─── Audio context ─────────────────────────────────
 function getAudioCtx() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     return audioCtx;
 }
 
-// ─── Sound toggle ─────────────────────────────────
 function toggleSound() {
     soundEnabled = !soundEnabled;
     const btn = document.getElementById('sound-toggle');
@@ -69,7 +60,6 @@ function toggleSound() {
     if (!soundEnabled) stopSoundscape();
 }
 
-// ─── Mode select ──────────────────────────────────
 function startMode(mode) {
     if (mode === 'release') {
         transition('step-0', 'step-breath');
@@ -80,7 +70,6 @@ function startMode(mode) {
     }
 }
 
-// ─── Breath pacer ─────────────────────────────────
 function startBreath() {
     const ring = document.getElementById('breath-ring');
     const arc = document.getElementById('breath-arc');
@@ -130,7 +119,6 @@ function skipBreath() {
     transition('step-breath', 'step-1');
 }
 
-// ─── Prompts ──────────────────────────────────────
 function getPrompt() {
     const display = document.getElementById('prompt-display');
     if (promptPool.length === 0) promptPool = [...masterPrompts];
@@ -140,7 +128,6 @@ function getPrompt() {
     setTimeout(() => { display.innerText = selected; display.style.opacity = 1; }, 300);
 }
 
-// ─── Toast ────────────────────────────────────────
 function showToast(msg) {
     const t = document.getElementById('toast');
     t.innerText = msg;
@@ -148,7 +135,6 @@ function showToast(msg) {
     setTimeout(() => t.classList.remove('show'), 3000);
 }
 
-// ─── Counters ─────────────────────────────────────
 function updateCounters() {
     fetch('/api/stats')
         .then(r => r.json())
@@ -159,7 +145,6 @@ function updateCounters() {
     if (el) el.innerText = lw.toLocaleString();
 }
 
-// ─── Step transitions ─────────────────────────────
 function transition(fromId, toId) {
     const from = document.getElementById(fromId);
     const to = document.getElementById(toId);
@@ -169,7 +154,6 @@ function transition(fromId, toId) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ─── Mood ─────────────────────────────────────────
 function setMood(type, val) {
     session[type] = val;
     if (type === 'before') {
@@ -181,7 +165,6 @@ function setMood(type, val) {
     }
 }
 
-// ─── Soundscape per mood ──────────────────────────
 const moodSoundMap = { Heavy: 'drone', Sharp: 'none', Noisy: 'rain', Empty: 'none' };
 
 function startSoundscapeForMood(mood) {
@@ -194,7 +177,6 @@ function startSoundscapeForMood(mood) {
     }
 }
 
-// ─── Soundscape engine ────────────────────────────
 function setSoundscape(type) {
     currentSoundscape = type;
     document.querySelectorAll('.sc-btn').forEach(b => b.classList.toggle('active', b.dataset.sc === type));
@@ -248,7 +230,6 @@ function stopSoundscape() {
     if (soundscapeGain) { try { soundscapeGain.disconnect(); } catch (e) { } soundscapeGain = null; }
 }
 
-// ─── Release sounds ────────────────────────────────
 function playReleaseSound(type) {
     if (!soundEnabled) return;
     const ctx = getAudioCtx();
@@ -284,7 +265,6 @@ function playReleaseSound(type) {
     }
 }
 
-// ─── Flow mode ────────────────────────────────────
 textarea.addEventListener('input', () => {
     if (flowCheckbox.checked) {
         textarea.style.filter = 'blur(0px)';
@@ -298,7 +278,6 @@ flowCheckbox.addEventListener('change', () => {
     if (!flowCheckbox.checked) { textarea.style.filter = 'none'; clearTimeout(flowTimer); }
 });
 
-// ─── Particle canvas ──────────────────────────────
 const canvas = document.getElementById('particle-canvas');
 const pctx = canvas.getContext('2d');
 let particles = [], animating = false;
@@ -366,7 +345,6 @@ function animateParticles() {
     else { animating = false; canvas.classList.remove('active'); }
 }
 
-// ─── Release ──────────────────────────────────────
 function release(type) {
     const val = textarea.value.trim();
     const wordCount = val.split(/\s+/).filter(w => w.length > 0).length;
@@ -411,7 +389,6 @@ function saveLocal() {
     checkMilestone(true);
 }
 
-// ─── Claude reframe ────────────────────────────────
 function fetchReframe(content, mood) {
     const loadingEl = document.getElementById('reframe-loading');
     const textEl = document.getElementById('reframe-text');
@@ -436,7 +413,6 @@ function fetchReframe(content, mood) {
         });
 }
 
-// ─── Summary ──────────────────────────────────────
 function displaySummary() {
     const wordLabel = session.words === 1 ? 'word' : 'words';
     const weight = (session.words * 0.5).toFixed(1);
@@ -446,7 +422,6 @@ function displaySummary() {
     renderHistory();
 }
 
-// ─── History ──────────────────────────────────────
 function renderHistory() {
     const container = document.getElementById('calendar-dots');
     if (!container) return;
@@ -469,7 +444,6 @@ function clearHistory() {
     }
 }
 
-// ─── Milestones ────────────────────────────────────
 const milestones = [
     { sessions: 1, msg: 'Your first release. Something began today.' },
     { sessions: 3, msg: 'Three sessions. You keep coming back.' },
@@ -497,18 +471,13 @@ function showMilestoneBanner(msg) {
     setTimeout(() => banner.classList.remove('show'), 5000);
 }
 
-// ─── Gratitude mode ───────────────────────────────
-// Uses a confirm-on-Enter only approach — no blur listener
-// to avoid double-firing when inputs get disabled.
 
 function initGratitude() {
-    // Reset state
     for (let i = 0; i < 3; i++) {
         gratValues[i] = '';
         gratConfirmed[i] = false;
     }
 
-    // Reset UI
     for (let i = 0; i < 3; i++) {
         const row = document.getElementById(`grat-row-${i}`);
         const input = document.getElementById(`grat-${i}`);
@@ -520,7 +489,6 @@ function initGratitude() {
 
     document.getElementById('grat-complete').style.display = 'none';
 
-    // Attach keydown listeners
     for (let i = 0; i < 3; i++) {
         const input = document.getElementById(`grat-${i}`);
         // Clone to remove any previous listeners
@@ -575,7 +543,6 @@ function confirmGratItem(idx) {
 }
 
 function completeGratitude() {
-    // Guard: make sure all three are actually confirmed
     if (!gratConfirmed[0] || !gratConfirmed[1] || !gratConfirmed[2]) {
         showToast('Please fill in all three items first.');
         return;
@@ -584,7 +551,6 @@ function completeGratitude() {
     const btn = document.getElementById('grat-hold-btn');
     btn.disabled = true;
 
-    // Gentle sound
     if (soundEnabled) {
         const ctx = getAudioCtx();
         const osc = ctx.createOscillator();
@@ -597,7 +563,6 @@ function completeGratitude() {
         osc.start(); osc.stop(ctx.currentTime + 2);
     }
 
-    // Save to database
     fetch('/api/gratitude', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -617,7 +582,6 @@ function completeGratitude() {
         })
         .catch(err => console.warn('[gratitude] Network error:', err));
 
-    // Show summary
     transition('step-gratitude', 'step-gratitude-done');
 
     const summary = document.getElementById('grat-summary');
@@ -636,7 +600,6 @@ function completeGratitude() {
     renderHistory();
 }
 
-// ─── Echoes wall ──────────────────────────────────
 function openEchoes() {
     document.getElementById('echoes-overlay').classList.add('open');
     loadEchoes();
@@ -679,7 +642,6 @@ function loadEchoes() {
         });
 }
 
-// ─── Panic key ────────────────────────────────────
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         stopSoundscape();
