@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
 from datetime import datetime
 import os
+import random
 import threading
 import anthropic
 from dotenv import load_dotenv
@@ -71,14 +72,100 @@ if not _api_key:
 anthropic_client = anthropic.Anthropic(api_key=_api_key) if _api_key else None
 
 
+# ─── Fallbacks ────────────────────────────────────
+
+# General reframe fallbacks — shown randomly when Claude is unavailable
+REFRAME_FALLBACKS = [
+    "You showed up today. That's enough.",
+    "The weight you carried here was real. So is the courage it took to set it down.",
+    "Naming something difficult is the first act of healing. You just did that.",
+    "Whatever brought you here tonight — you didn't ignore it. That matters.",
+    "Some things don't need to be solved. They just need to be released. You released something today.",
+    "You are not the heaviest thing you feel right now.",
+    "The fact that you wrote it means part of you is already ready to let it go.",
+    "Carrying less is not weakness. It is how you go further.",
+    "You gave your pain somewhere to be. That is a quiet form of courage.",
+    "Today you chose to feel it instead of bury it. That is harder than it looks.",
+    "What you released was real. So is the space it left behind.",
+    "You are allowed to put things down. Even the things that feel permanent.",
+    "Something in you knew this needed to come out. Trust that part of you.",
+    "Not every heavy thing is yours to carry forever. You just proved that.",
+    "The words are gone. But the relief — that part stays.",
+    "Writing it made it smaller. You are already bigger than what you released.",
+    "Whatever you felt in those words — you survived it long enough to write it down.",
+    "You didn't look away today. That takes more strength than most people know.",
+]
+
+# Mood-specific reframes — more personal when we know how they were feeling
+MOOD_REFRAME_FALLBACKS = {
+    "Heavy": [
+        "The heaviest things are the ones we stop naming. You named yours today.",
+        "Something burdened you enough to bring you here. Letting it land on the page is the first step to setting it down.",
+        "You carried that weight all the way here. You don't have to carry it back.",
+        "Heavy doesn't mean permanent. You just made it a little lighter.",
+    ],
+    "Sharp": [
+        "Anxiety sharpens everything — including the parts of you that know how to cope. You're using one right now.",
+        "The edge you feel is real. So is your ability to survive it.",
+        "You brought the sharpness here instead of turning it inward. That is wisdom.",
+        "The tension needed somewhere to go. You gave it one.",
+    ],
+    "Noisy": [
+        "The noise was loud enough to bring you here. The silence after release is yours.",
+        "You gave the chaos a shape. That is how it loses its power over you.",
+        "All that noise — and you still sat down and wrote through it. That is remarkable.",
+        "You turned the noise into words. Words can be released. Noise cannot.",
+    ],
+    "Empty": [
+        "Empty isn't broken. Sometimes it's just what comes after carrying too much for too long.",
+        "You showed up even when you felt hollow. That quiet act of presence is not small.",
+        "Numbness is the mind protecting itself. You are safe enough to feel again whenever you're ready.",
+        "Even empty, you came here. That means something is still looking for light.",
+    ],
+}
+
+# Echo fallbacks — used when Claude can't generate a fragment
+# Written to feel like they could be real journal distillations
+ECHO_FALLBACKS = [
+    "something heavy left the body today",
+    "the words finally found somewhere to go",
+    "what was held is now released",
+    "the weight had a name after all",
+    "silence where the noise used to be",
+    "letting go looks different every time",
+    "the heart put something down today",
+    "what burned needed to burn",
+    "the unnamed thing finally got words",
+    "carried long enough now set free",
+    "some things only shrink when spoken",
+    "the chest a little lighter now",
+    "it was real and now it is gone",
+    "the mind exhaled what it held",
+    "grief or relief both need release",
+    "the page held what the heart could not",
+    "a long time coming finally here",
+    "put down what was never mine to carry",
+    "the storm passed through instead of staying",
+    "something true was finally allowed to leave",
+]
+
+
+def get_reframe_fallback(mood=None):
+    """Return a mood-aware fallback if possible, else a random general one."""
+    if mood and mood in MOOD_REFRAME_FALLBACKS:
+        # 65% chance mood-specific, 35% general — avoids feeling too mechanical
+        if random.random() < 0.65:
+            return random.choice(MOOD_REFRAME_FALLBACKS[mood])
+    return random.choice(REFRAME_FALLBACKS)
+
+
+def get_echo_fallback():
+    return random.choice(ECHO_FALLBACKS)
+
+
 # ─── Helper: get current global total (always fresh) ──────────────────
 
 def _get_fresh_total():
-    """
-    Read the global word count directly via raw SQL to bypass
-    SQLAlchemy's identity map / session cache and always get
-    the true value from the database.
-    """
     result = db.session.execute(
         text("SELECT total_words_released FROM global_stat WHERE id = 1")
     ).fetchone()
@@ -88,11 +175,18 @@ def _get_fresh_total():
 # ─── Helper: generate echo fragment (runs in background thread) ───
 
 def _generate_echo_fragment(entry_id, content, mood):
-    """
-    Calls Claude in a background thread with its own app context.
-    This avoids blocking the request and prevents SQLAlchemy session conflicts.
-    """
     if not anthropic_client:
+        # No API key — save a fallback echo so the Echoes wall isn't empty
+        with app.app_context():
+            try:
+                entry = db.session.get(JournalEntry, entry_id)
+                if entry:
+                    entry.echo_fragment = get_echo_fallback()
+                    entry.echo_approved = True
+                    db.session.commit()
+                    print(f"[echo] Saved fallback echo for entry {entry_id}")
+            except Exception as e:
+                print(f"[echo] Fallback save error: {e}")
         return
 
     def _worker():
@@ -107,17 +201,16 @@ def _generate_echo_fragment(entry_id, content, mood):
             )
 
             response = anthropic_client.messages.create(
-                model="claude-3-5-sonnet-20240620",
+                model="claude-sonnet-4-20250514",
                 max_tokens=60,
                 messages=[{"role": "user", "content": prompt}]
             )
 
             fragment = response.content[0].text.strip()
             if not fragment or len(fragment) >= 150:
-                print(f"[echo] Fragment invalid or too long: '{fragment}'")
-                return
+                print(f"[echo] Fragment invalid — using fallback")
+                fragment = get_echo_fallback()
 
-            # Use a dedicated app context for this thread
             with app.app_context():
                 entry = db.session.get(JournalEntry, entry_id)
                 if entry:
@@ -125,14 +218,21 @@ def _generate_echo_fragment(entry_id, content, mood):
                     entry.echo_approved = True
                     db.session.commit()
                     print(f"[echo] Saved for entry {entry_id}: '{fragment}'")
-                else:
-                    print(
-                        f"[echo] Entry {entry_id} not found in background thread")
 
         except Exception as e:
-            print(f"[echo] ERROR in background thread: {e}")
-            import traceback
-            traceback.print_exc()
+            print(f"[echo] ERROR: {e} — saving fallback instead")
+            # Claude failed mid-way — still save a fallback so echoes wall has content
+            with app.app_context():
+                try:
+                    entry = db.session.get(JournalEntry, entry_id)
+                    if entry and not entry.echo_fragment:
+                        entry.echo_fragment = get_echo_fallback()
+                        entry.echo_approved = True
+                        db.session.commit()
+                        print(
+                            f"[echo] Saved fallback after error for entry {entry_id}")
+                except Exception as e2:
+                    print(f"[echo] Fallback save also failed: {e2}")
 
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
@@ -162,8 +262,6 @@ def burn_thoughts():
     mood = data.get('mood_before', '').strip()
 
     try:
-        # ── ATOMIC increment: never read-then-write, just UPDATE directly ──
-        # This is the core fix — avoids stale SQLAlchemy cache and race conditions.
         db.session.execute(
             text(
                 "UPDATE global_stat SET total_words_released = total_words_released + :wc WHERE id = 1"
@@ -180,14 +278,11 @@ def burn_thoughts():
         db.session.add(entry)
         db.session.commit()
 
-        # Read back the fresh total after commit
         total = _get_fresh_total()
-
         entry_id = entry.id
         print(
             f"[burn] entry_id={entry_id} words={word_count} total={total} mood='{mood}'")
 
-        # Fire-and-forget: echo generation in background thread
         _generate_echo_fragment(entry_id, content, mood)
 
         return jsonify(total=total)
@@ -208,10 +303,10 @@ def reframe():
     data = request.get_json(silent=True) or {}
     content = data.get('content', '').strip()
     mood = data.get('mood_before', '').strip()
-    fallback = "You showed up today. That's enough."
 
+    # No API key — return mood-aware fallback immediately
     if not content or not anthropic_client:
-        return jsonify(reframe=fallback)
+        return jsonify(reframe=get_reframe_fallback(mood))
 
     try:
         mood_context = f"Their mood before writing was: {mood}. " if mood else ""
@@ -238,8 +333,8 @@ def reframe():
         return jsonify(reframe=reframe_text)
 
     except Exception as e:
-        print(f"[reframe] ERROR: {e}")
-        return jsonify(reframe=fallback)
+        print(f"[reframe] ERROR: {e} — using fallback")
+        return jsonify(reframe=get_reframe_fallback(mood))
 
 
 @app.route('/api/gratitude', methods=['POST'])
@@ -308,7 +403,6 @@ def get_echoes():
 @app.route('/api/stats', methods=['GET'])
 def get_stats():
     try:
-        # Always read fresh from DB — bypasses SQLAlchemy identity map cache
         total = _get_fresh_total()
         return jsonify(total=total)
     except Exception as e:
