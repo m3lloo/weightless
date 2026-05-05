@@ -1,15 +1,20 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Weightless | Release</title>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;600&family=Roboto+Mono:wght@300&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&display=swap"
+        rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
     <div id="toast" class="toast"></div>
+
     <div id="panic-screen">
         <div class="panic-content">
             <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google">
@@ -18,65 +23,137 @@
     </div>
 
     <main class="app-container">
-        <header class="global-counter">Global Words Released: <span id="burn-count">0</span></header>
+        <header class="global-counter">
+            <span class="counter-label">Words Released Globally</span>
+            <span id="burn-count" class="counter-value">0</span>
+        </header>
 
+        <!-- Step 1: Mood before -->
         <section id="step-1" class="step active">
-            <h1>How is your heart?</h1>
+            <div class="step-eyebrow">Before you begin</div>
+            <h1>How is your heart<span class="punctuation">?</span></h1>
             <div class="mood-grid">
-                <button onclick="setMood('before', 'Heavy')"><span>Heavy</span> <i data-lucide="anchor"></i></button>
-                <button onclick="setMood('before', 'Sharp')"><span>Sharp</span> <i data-lucide="zap"></i></button>
-                <button onclick="setMood('before', 'Noisy')"><span>Noisy</span> <i data-lucide="waves"></i></button>
-                <button onclick="setMood('before', 'Empty')"><span>Empty</span> <i data-lucide="circle-dashed"></i></button>
+                <button onclick="setMood('before', 'Heavy')" class="mood-btn" data-icon="anchor">
+                    <i data-lucide="anchor"></i>
+                    <span class="mood-label">Heavy</span>
+                    <span class="mood-sub">Burdened, weighted down</span>
+                </button>
+                <button onclick="setMood('before', 'Sharp')" class="mood-btn" data-icon="zap">
+                    <i data-lucide="zap"></i>
+                    <span class="mood-label">Sharp</span>
+                    <span class="mood-sub">Anxious, on edge</span>
+                </button>
+                <button onclick="setMood('before', 'Noisy')" class="mood-btn" data-icon="waves">
+                    <i data-lucide="waves"></i>
+                    <span class="mood-label">Noisy</span>
+                    <span class="mood-sub">Overwhelmed, scattered</span>
+                </button>
+                <button onclick="setMood('before', 'Empty')" class="mood-btn" data-icon="circle-dashed">
+                    <i data-lucide="circle-dashed"></i>
+                    <span class="mood-label">Empty</span>
+                    <span class="mood-sub">Hollow, numb</span>
+                </button>
             </div>
         </section>
 
+        <!-- Step 2: Write -->
         <section id="step-2" class="step">
             <div class="toolbar">
-                <button onclick="getPrompt()" class="tool-btn"><i data-lucide="sparkles"></i> <span>Get Prompt</span></button>
+                <button onclick="getPrompt()" class="tool-btn">
+                    <i data-lucide="sparkles"></i>
+                    <span>Give me a prompt</span>
+                </button>
                 <div class="flow-box">
                     <span class="label">Flow Mode</span>
-                    <label class="switch"><input type="checkbox" id="flow-mode"><span class="slider"></span></label>
+                    <label class="switch">
+                        <input type="checkbox" id="flow-mode">
+                        <span class="slider"></span>
+                    </label>
                 </div>
             </div>
 
             <div id="prompt-container">
-                <p id="prompt-display">The silence is waiting for your words...</p>
+                <p id="prompt-display">The silence is waiting for your words…</p>
             </div>
 
-            <textarea id="journal-input" placeholder="Type here. Press ESC to hide instantly."></textarea>
+            <textarea id="journal-input"
+                placeholder="Write here. Everything written here is forgotten when you release it.&#10;&#10;Press ESC to hide instantly."></textarea>
 
             <div class="release-actions">
-                <button onclick="release('fire')" class="rel-btn"><i data-lucide="flame"></i> Burn it</button>
-                <button onclick="release('shred')" class="rel-btn"><i data-lucide="scissors"></i> Shred it</button>
+                <button onclick="release('fire')" class="rel-btn rel-fire">
+                    <i data-lucide="flame"></i>
+                    <span>Burn it</span>
+                </button>
+                <button onclick="release('shred')" class="rel-btn rel-shred">
+                    <i data-lucide="scissors"></i>
+                    <span>Shred it</span>
+                </button>
             </div>
         </section>
 
+        <!-- Step 3: Mood after -->
         <section id="step-3" class="step">
-            <h1>It is gone. Now?</h1>
+            <div class="step-eyebrow">It is gone</div>
+            <h1>How do you feel now<span class="punctuation">?</span></h1>
             <div class="mood-grid">
-                <button onclick="setMood('after', 'Lighter')">Lighter <i data-lucide="wind"></i></button>
-                <button onclick="setMood('after', 'Quieter')">Quieter <i data-lucide="volume-x"></i></button>
-                <button onclick="setMood('after', 'Stronger')">Stronger <i data-lucide="shield-check"></i></button>
-                <button onclick="setMood('after', 'Tired')">Tired <i data-lucide="moon"></i></button>
+                <button onclick="setMood('after', 'Lighter')" class="mood-btn">
+                    <i data-lucide="wind"></i>
+                    <span class="mood-label">Lighter</span>
+                    <span class="mood-sub">Something lifted</span>
+                </button>
+                <button onclick="setMood('after', 'Quieter')" class="mood-btn">
+                    <i data-lucide="volume-x"></i>
+                    <span class="mood-label">Quieter</span>
+                    <span class="mood-sub">The noise faded</span>
+                </button>
+                <button onclick="setMood('after', 'Stronger')" class="mood-btn">
+                    <i data-lucide="shield-check"></i>
+                    <span class="mood-label">Stronger</span>
+                    <span class="mood-sub">More grounded</span>
+                </button>
+                <button onclick="setMood('after', 'Tired')" class="mood-btn">
+                    <i data-lucide="moon"></i>
+                    <span class="mood-label">Tired</span>
+                    <span class="mood-sub">Drained but done</span>
+                </button>
             </div>
         </section>
 
+        <!-- Step 4: Summary -->
         <section id="step-4" class="step">
-            <h1>Session Complete</h1>
+            <div class="step-eyebrow">Session complete</div>
+            <h1>You let it go<span class="punctuation">.</span></h1>
+
             <div class="summary-card">
-                <p id="weight-display"></p>
-                <div class="personal-badge">My Lifetime Word Count: <span id="local-count">0</span></div>
+                <div class="summary-stat" id="weight-display"></div>
+                <div class="summary-divider"></div>
+                <div class="summary-lifetime">
+                    <span class="summary-lifetime-label">Your lifetime total</span>
+                    <span class="summary-lifetime-value"><span id="local-count">0</span> words</span>
+                </div>
             </div>
+
             <div class="history-container">
-                <h3>Journey Tracker</h3>
+                <div class="history-header">
+                    <h3>Your journey</h3>
+                    <button class="clear-btn" onclick="clearHistory()">Reset</button>
+                </div>
                 <div id="calendar-dots"></div>
-                <button class="clear-btn" onclick="clearHistory()">Reset Journey Data</button>
+                <p class="history-hint">Each dot is a session completed.</p>
             </div>
-            <button class="reset-link" onclick="location.reload()">Return to Center</button>
+
+            <button class="reset-link" onclick="location.reload()">
+                <i data-lucide="refresh-cw"></i>
+                Return to center
+            </button>
         </section>
     </main>
 
-    <footer class="footer"><a href="https://findahelpline.com/" target="_blank">Need support? Find a helpline</a></footer>
+    <footer class="footer">
+        <a href="https://findahelpline.com/" target="_blank">Need support? Find a helpline</a>
+    </footer>
+
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
+
 </html>
