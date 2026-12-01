@@ -1,4 +1,3 @@
 {
-  "installCommand": "npm --prefix frontend install",
-  "buildCommand": "npm --prefix frontend run build"
+  "buildCommand": "npm --prefix frontend install && npm --prefix frontend run build"
 }
