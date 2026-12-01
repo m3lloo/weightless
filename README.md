@@ -89,7 +89,9 @@ Set `FLASK_ENV=production`, a real `SECRET_KEY`, and the Supabase values in the 
 
 ### Deploy on Vercel
 
-The repo is set up for it: `pyproject.toml` names the Flask entrypoint (`backend.wsgi:app`) and lists the Python dependencies, and `vercel.json` builds the React app into `public/`, which Vercel serves from its CDN while `/api/*` goes to Flask.
+The repo is set up for it: `pyproject.toml` names the Flask entrypoint (`backend.wsgi:app`) and lists the Python dependencies. The built React app is **committed in `public/`**, so the deploy does not depend on Vercel running a frontend build. Flask serves `/api/*`.
+
+**After any frontend change, run `cd frontend && npm run build` and commit `public/`**, otherwise the deployed site stays on the old UI.
 
 1. Import the repo in Vercel and leave the root directory as the repo root.
 2. Add these environment variables: `FLASK_ENV=production`, `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
