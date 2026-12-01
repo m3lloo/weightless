@@ -15,7 +15,7 @@ class Config:
     SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
     SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
     CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
-    FRONTEND_DIST = ROOT / "frontend" / "dist"
+    FRONTEND_DIST = ROOT / "public"  # `npm run build` writes here; Vercel serves it from the CDN
     RATELIMIT_STORAGE_URI = "memory://"
     RATELIMIT_DEFAULT = "120 per minute"
     MAX_CONTENT_LENGTH = 64 * 1024

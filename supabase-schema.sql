@@ -61,3 +61,12 @@ alter table public.release          enable row level security;
 alter table public.gratitude_entry  enable row level security;
 alter table public.grounding_entry  enable row level security;
 alter table public.support_check_in enable row level security;
+
+-- Let the server (service_role) use the tables. Newer Supabase projects do not grant this
+-- automatically for tables created in the SQL editor, which shows up as
+-- "permission denied for table ..." from the API.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;

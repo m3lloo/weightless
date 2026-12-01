@@ -16,7 +16,7 @@ htmlcov/
 
 # Node / frontend
 node_modules/
-frontend/dist/
+public/
 *.tsbuildinfo
 npm-debug.log*
 yarn-error.log*

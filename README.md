@@ -81,11 +81,21 @@ npm run dev                                         # http://localhost:5173, pro
 ## Production
 
 ```bash
-cd frontend && npm run build        # writes frontend/dist
+cd frontend && npm run build        # writes the app to public/
 cd ../backend && gunicorn wsgi:app  # Flask serves the API and the built app
 ```
 
 Set `FLASK_ENV=production`, a real `SECRET_KEY`, and the Supabase values in the host's environment settings.
+
+### Deploy on Vercel
+
+The repo is set up for it: `pyproject.toml` names the Flask entrypoint (`backend.wsgi:app`) and lists the Python dependencies, and `vercel.json` builds the React app into `public/`, which Vercel serves from its CDN while `/api/*` goes to Flask.
+
+1. Import the repo in Vercel and leave the root directory as the repo root.
+2. Add these environment variables: `FLASK_ENV=production`, `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+3. Deploy. Then open `/api/health`: it must say `"store": "supabase"`. Serverless functions have no persistent memory, so without Supabase nothing would be saved.
+
+If you change dependencies, update both `backend/requirements.txt` and `pyproject.toml`.
 
 ## Troubleshooting
 
@@ -93,6 +103,7 @@ Set `FLASK_ENV=production`, a real `SECRET_KEY`, and the Supabase values in the 
 | --- | --- |
 | `/api/health` says `memory` | `.env` is missing, empty, or not in the project root |
 | `Invalid API key` or 401 from Supabase | Wrong key. Use the `service_role` key, not `anon` |
+| `permission denied for table ...` (code 42501) | The `grant ... to service_role` lines at the bottom of `supabase-schema.sql` have not been run. Run the whole file again |
 | `relation "public.release" does not exist` | `supabase-schema.sql` has not been run on this project |
 | `function add_words ... does not exist` | The schema ran partway. Run the whole file again |
 | Frontend shows no data | The Flask server is not running on port 5000 |
