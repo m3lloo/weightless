@@ -1,26 +1,45 @@
-# Database
-database.db
-instance/
-
-# Environment variables - NEVER commit this
+# Secrets: never commit. .env.example is the committed template.
 .env
+.env.*
+!.env.example
 
-# Python cache
+# Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-
-# Virtual environment
+*.py[cod]
+*.egg-info/
+.venv/
 venv/
 env/
-.venv/
+.pytest_cache/
+.coverage
+htmlcov/
 
-# IDE
+# Node / frontend
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+.vite/
+
+# Local databases (the app now uses Supabase)
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Logs
+*.log
+logs/
+
+# Editors and OS
+.vs/
 .vscode/
 .idea/
-
-# OS
+*.swp
+*~
 .DS_Store
 Thumbs.db
+
+# Tooling output
+.hallmark/

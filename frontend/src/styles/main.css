@@ -1,0 +1,9 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: Kiln (deal 1/3 kiln, seed private-journaling-tool-releasing-f50b·7467375f·2026-12-01·r0) · redesign: full
+ * nav: a centred top bar with a sliding pill on desktop and a bottom tab bar on phones · signature: the heat gauge, the weight of what you write lit step by step along the ramp · states: loading, empty, error, full · kiln: ember, bisque as the light switch
+ * axes: dark/high-contrast-serif/warm · posture: full-palette · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the home first read as a stock menu of four tiles; made it a ruled index with the shared counter set as one large figure beside it */
+@import url("./tokens.css");
+@import url("./base.css");
+@import url("./theme.css");
+@import url("./shell.css");
+@import url("./screens.css");

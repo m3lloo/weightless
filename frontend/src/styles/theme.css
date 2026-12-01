@@ -1,0 +1,26 @@
+/* Extra tokens on top of the Kiln scaffold, and the bisque (light) colourway. */
+:root {
+  --text-stage: clamp(2.25rem, 1.5rem + 2.8vw, 3.75rem);
+  --text-hero: clamp(2.9rem, 1.6rem + 5.2vw, 6rem);
+  --text-figure: clamp(3.25rem, 2rem + 5vw, 6.5rem);
+  --measure: 46rem;
+  --measure-wide: 62rem;
+  --control: 3.125rem;
+  --control-sm: 2.75rem;
+  --panic-bg: oklch(98.5% 0.006 250);
+  --panic-ink: oklch(32% 0.01 250);
+  --ramp-1: var(--heat-1); --ramp-2: var(--heat-2); --ramp-3: var(--heat-3);
+  --ramp-4: var(--heat-4); --ramp-5: var(--heat-5); --ramp-6: var(--heat-6);
+  --container: 1240px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-paper: oklch(96.5% 0.014 80); --color-paper-2: oklch(93% 0.016 78); --color-paper-3: oklch(88.5% 0.02 76);
+  --color-ink: oklch(20% 0.02 40); --color-ink-2: oklch(31% 0.025 40); --color-muted: oklch(44% 0.03 50);
+  --color-rule: oklch(20% 0.02 40 / 0.16);
+  --color-accent: oklch(54% 0.17 62); --color-accent-ink: oklch(96.5% 0.014 80); --color-focus: oklch(46% 0.19 55);
+  --heat-0: oklch(90% 0.035 75); --heat-1: oklch(76% 0.09 55); --heat-2: oklch(64% 0.14 42);
+  --heat-3: oklch(54% 0.17 32); --heat-4: oklch(50% 0.18 27); --heat-5: oklch(42% 0.15 25); --heat-6: oklch(32% 0.1 25);
+  --shadow-card: 0 40px 70px -30px oklch(20% 0.02 40 / 0.25);
+}
